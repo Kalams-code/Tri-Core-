@@ -248,7 +248,7 @@ async function persistDraft(language = langSelect.value) {
     if (!requestedNotebookId) {
       localStorage.setItem(ACTIVE_LANGUAGE_KEY, language);
     }
-    draftStatus.textContent = "Saving to your account…";
+    draftStatus.textContent = window.TRI_CORE_OFFLINE_MODE ? "Saved on this PC" : "Saving to your account…";
   } catch (err) {
     draftStatus.textContent = "Local notebook cache is unavailable";
   }
@@ -816,6 +816,16 @@ langSelect.addEventListener("change", () => {
   saveDraft(activeLanguage);
   const targetUrl = new URL(window.location.href);
   targetUrl.searchParams.set("language", selectedLanguage);
+
+  if (window.TRI_CORE_OFFLINE_MODE) {
+    window.clearTimeout(saveDraftTimer);
+    saveDraftTimer = null;
+    void persistDraft(activeLanguage);
+    targetUrl.searchParams.delete("new");
+    window.location.assign(targetUrl.href);
+    return;
+  }
+
   window.open(targetUrl.href, "_blank", "noopener,noreferrer");
 
   // Keep the current notebook and its language unchanged; the requested language opens separately.
@@ -1113,6 +1123,7 @@ function renderIR(details, data) {
 }
 
 function renderCompilerDetails(details, data) {
+  details.open = true;
   renderTokens(details, data.tokens || [], details.querySelector(".token-filter").value);
   details.querySelector(".ast-tree").innerHTML = data.ast
     ? renderASTNode(data.ast)
@@ -1189,10 +1200,25 @@ function registerCell(cell) {
   });
   const details = compilerDetailsTemplate.content.firstElementChild.cloneNode(true);
   cell.querySelector(".cell-details-mount").appendChild(details);
+  const compilerTabPrefix = `compiler-cell-${cell.dataset.cellId || "1"}`;
+  details.querySelectorAll(".tab").forEach((tab) => {
+    const tabId = `${compilerTabPrefix}-tab-${tab.dataset.tab}`;
+    const panel = details.querySelector(`[data-panel="${tab.dataset.tab}"]`);
+    tab.id = tabId;
+    tab.setAttribute("aria-controls", `${compilerTabPrefix}-panel-${tab.dataset.tab}`);
+    if (panel) {
+      panel.id = `${compilerTabPrefix}-panel-${tab.dataset.tab}`;
+      panel.setAttribute("aria-labelledby", tabId);
+    }
+  });
 
   details.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      details.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item === tab));
+      details.querySelectorAll(".tab").forEach((item) => {
+        const selected = item === tab;
+        item.classList.toggle("active", selected);
+        item.setAttribute("aria-selected", String(selected));
+      });
       details.querySelectorAll(".tab-content").forEach((panel) => {
         panel.classList.toggle("active", panel.dataset.panel === tab.dataset.tab);
       });
@@ -1368,15 +1394,16 @@ async function compileAndRun(cell, { resumeInput = false } = {}) {
 
 async function initializeWorkbench() {
   const client = window.TRI_CORE_SUPABASE_CLIENT;
-  if (!client || !window.TRI_CORE_USER) throw new Error("Sign in is required to open the compiler.");
-  if (!requestedNotebookId) {
+  const offlineMode = window.TRI_CORE_OFFLINE_MODE;
+  if (!offlineMode && (!client || !window.TRI_CORE_USER)) throw new Error("Sign in is required to open the compiler.");
+  if (!offlineMode && !requestedNotebookId) {
     requestedNotebookId = globalThis.crypto?.randomUUID?.() || `nb-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     notebookUrlParams.set("notebookId", requestedNotebookId);
     window.history.replaceState(window.history.state, "", `${window.location.pathname}?${notebookUrlParams.toString()}`);
   }
 
   let cloudDocument = null;
-  if (!isNewNotebook) {
+  if (!offlineMode && !isNewNotebook) {
     const { data, error } = await client.from("notebooks").select("document").eq("id", requestedNotebookId).maybeSingle();
     if (error) throw new Error(`Cloud notebook storage is unavailable: ${error.message}`);
     if (data?.document) {
@@ -1392,7 +1419,11 @@ async function initializeWorkbench() {
 
   // Restore account data only from the cloud row confirmed by Supabase RLS.
   // Browser storage is shared across accounts on the same device.
-  const hasRestoredDraft = cloudDocument ? restoreDraft(cloudDocument) : false;
+  const hasRestoredDraft = offlineMode
+    ? restoreDraft()
+    : cloudDocument
+      ? restoreDraft(cloudDocument)
+      : false;
   activeLanguage = langSelect.value;
   if (!hasRestoredDraft) {
     activeEditor = editor;

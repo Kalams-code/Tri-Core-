@@ -36,7 +36,13 @@ $env:SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY"
 python -m uvicorn main:app --app-dir backend --reload --port 8000
 ```
 
-Before starting the app, configure the Supabase project as described below and run `supabase/schema.sql` in its SQL Editor. The public URL/key in `frontend/supabase-config.js` must reference the same project. Open **http://127.0.0.1:8000**; the dashboard opens first. The workbench is also available at **http://127.0.0.1:8000/index.html**, but requires a valid session.
+For local use, install the Python requirements above, then double-click [`run_local.bat`](run_local.bat). It starts the Python backend and frontend, prints a LAN address, and waits for you to enter that address in a browser; it does not open the compiler automatically. The address opens the dashboard first. Local use does not require Google sign-in or cloud sync, and drafts are stored in that browser. Keep the server window open. Other devices can connect on the same local network if the firewall permits it. The older [`run_offline.bat`](run_offline.bat) is retained as an alias.
+
+For cloud accounts, configure the Supabase project as described below and run `supabase/schema.sql` in its SQL Editor. The public URL/key in `frontend/supabase-config.js` must reference the same project. Start the server using the commands above, then open **http://127.0.0.1:8000**; the dashboard opens first and the workbench requires a valid session.
+
+### Offline requirements
+
+The local launcher works without an internet connection once Python 3.10+ and the packages in `backend/requirements.txt` are installed. Prepare dependencies while online before using it on a PC that has never been set up. The server binds only to `127.0.0.1`.
 
 ## Supabase Authentication and Notebook Storage
 

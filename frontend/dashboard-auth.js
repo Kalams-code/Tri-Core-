@@ -15,6 +15,15 @@
   let isSignUp = false;
   document.body.classList.add("auth-pending");
 
+  if (window.TRI_CORE_LOCAL_MODE) {
+    window.TRI_CORE_AUTH_USER = null;
+    window.TRI_CORE_REQUIRE_AUTH = () => {};
+    document.body.classList.remove("auth-pending", "auth-required");
+    byId("account-save-hint").textContent = "Notebooks are saved in this browser";
+    avatarButton.closest(".profile-area").hidden = true;
+    return;
+  }
+
   function showMessage(text, kind = "") {
     message.textContent = text;
     message.dataset.kind = kind;

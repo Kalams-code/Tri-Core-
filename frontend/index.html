@@ -228,14 +228,14 @@
     <details class="cell-inspector">
       <summary>Compiler details</summary>
       <section class="output-pane">
-        <div class="tabs" role="tablist">
-          <button class="tab active" data-tab="tokens">Tokens <span class="badge badge-tokens">0</span></button>
-          <button class="tab" data-tab="ast">AST Tree</button>
-          <button class="tab" data-tab="symbols">Symbol Table <span class="badge badge-symbols">0</span></button>
-          <button class="tab" data-tab="ir">IR (TAC) &amp; Optimizer</button>
-          <button class="tab" data-tab="assembly">Target Assembly</button>
+        <div class="tabs" role="tablist" aria-label="Compiler phases">
+          <button class="tab active" id="tab-tokens" type="button" role="tab" aria-selected="true" aria-controls="panel-tokens" data-tab="tokens">Lexical / Tokens <span class="badge badge-tokens">0</span></button>
+          <button class="tab" id="tab-ast" type="button" role="tab" aria-selected="false" aria-controls="panel-ast" data-tab="ast">Syntax / AST</button>
+          <button class="tab" id="tab-symbols" type="button" role="tab" aria-selected="false" aria-controls="panel-symbols" data-tab="symbols">Semantic / Symbols <span class="badge badge-symbols">0</span></button>
+          <button class="tab" id="tab-ir" type="button" role="tab" aria-selected="false" aria-controls="panel-ir" data-tab="ir">IR (TAC) &amp; Optimizer</button>
+          <button class="tab" id="tab-assembly" type="button" role="tab" aria-selected="false" aria-controls="panel-assembly" data-tab="assembly">Codegen / Assembly</button>
         </div>
-        <div class="tab-content active" data-panel="tokens">
+        <div class="tab-content active" id="panel-tokens" role="tabpanel" aria-labelledby="tab-tokens" data-panel="tokens">
           <div class="filter-bar"><input type="text" class="token-filter" placeholder="Filter tokens by type or value..." /></div>
           <div class="table-scroll">
             <table class="data-table">
@@ -244,11 +244,11 @@
             </table>
           </div>
         </div>
-        <div class="tab-content" data-panel="ast">
+        <div class="tab-content" id="panel-ast" role="tabpanel" aria-labelledby="tab-ast" data-panel="ast">
           <div class="ast-toolbar"><button class="btn-small ast-expand-all">Expand All</button><button class="btn-small ast-collapse-all">Collapse All</button></div>
           <div class="ast-tree"></div>
         </div>
-        <div class="tab-content" data-panel="symbols">
+        <div class="tab-content" id="panel-symbols" role="tabpanel" aria-labelledby="tab-symbols" data-panel="symbols">
           <div class="table-scroll">
             <table class="data-table">
               <thead><tr><th>Name</th><th>Kind</th><th>Type</th><th>Scope</th><th>Line</th></tr></thead>
@@ -256,14 +256,14 @@
             </table>
           </div>
         </div>
-        <div class="tab-content" data-panel="ir">
+        <div class="tab-content" id="panel-ir" role="tabpanel" aria-labelledby="tab-ir" data-panel="ir">
           <div class="stats-row opt-stats"></div>
           <div class="ir-split">
             <div class="ir-col"><h3>Unoptimized Three-Address Code</h3><pre class="code-block ir-unoptimized"></pre></div>
             <div class="ir-col"><h3>Optimized Three-Address Code</h3><pre class="code-block ir-optimized"></pre></div>
           </div>
         </div>
-        <div class="tab-content" data-panel="assembly">
+        <div class="tab-content" id="panel-assembly" role="tabpanel" aria-labelledby="tab-assembly" data-panel="assembly">
           <div class="pane-subhead">Tri-Core Stack-Based Virtual Machine Assembly</div>
           <pre class="code-block assembly-output"></pre>
         </div>
@@ -271,7 +271,16 @@
     </details>
   </template>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const pageHost = window.location.hostname;
+    const privateIpv4 = /^(10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|169\.254(?:\.\d{1,3}){2})$/.test(pageHost);
+    window.TRI_CORE_OFFLINE_MODE = new URLSearchParams(window.location.search).get("offline") === "1"
+      || ["localhost", "127.0.0.1", "::1"].includes(pageHost)
+      || privateIpv4;
+    if (!window.TRI_CORE_OFFLINE_MODE) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
   <script src="supabase-config.js?v=1"></script>
   <script src="supabase-client.js?v=1"></script>
   <script src="workbench-auth.js?v=1"></script>

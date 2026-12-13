@@ -38,6 +38,9 @@ async def require_authenticated_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict:
     """Validate the caller's Supabase access token before exposing user APIs."""
+    if os.getenv("TRI_CORE_OFFLINE_MODE") == "1":
+        return {"id": "local-offline"}
+
     supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.getenv("SUPABASE_ANON_KEY", "")
     if not supabase_url or not supabase_key:

@@ -5,6 +5,19 @@
   const googleButton = document.getElementById("workbench-google-signin");
   let appLoaded = false;
 
+  if (window.TRI_CORE_OFFLINE_MODE) {
+    gate.hidden = true;
+    window.TRI_CORE_WORKBENCH_READY = () => {};
+    const script = document.createElement("script");
+    script.src = "app.js?v=27";
+    script.onerror = () => {
+      gate.hidden = false;
+      message.textContent = "The compiler workspace could not be loaded. Refresh and try again.";
+    };
+    document.body.append(script);
+    return;
+  }
+
   function loadWorkbench(user, session) {
     window.TRI_CORE_USER = user;
     window.TRI_CORE_ACCESS_TOKEN = session.access_token;
@@ -14,7 +27,7 @@
     if (appLoaded) return;
     appLoaded = true;
     const script = document.createElement("script");
-    script.src = "app.js?v=24";
+    script.src = "app.js?v=27";
     script.onerror = () => {
       appLoaded = false;
       gate.hidden = false;

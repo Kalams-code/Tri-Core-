@@ -179,10 +179,19 @@
     </section>
   </dialog>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const dashboardHost = window.location.hostname;
+    const privateIpv4 = /^(10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|169\.254(?:\.\d{1,3}){2})$/.test(dashboardHost);
+    window.TRI_CORE_LOCAL_MODE = new URLSearchParams(window.location.search).get("offline") === "1"
+      || ["localhost", "127.0.0.1", "::1"].includes(dashboardHost)
+      || privateIpv4;
+    if (!window.TRI_CORE_LOCAL_MODE) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
   <script src="supabase-config.js?v=1"></script>
   <script src="supabase-client.js?v=1"></script>
-  <script src="dashboard-auth.js?v=2"></script>
-  <script src="dashboard.js?v=4"></script>
+  <script src="dashboard-auth.js?v=3"></script>
+  <script src="dashboard.js?v=5"></script>
 </body>
 </html>
